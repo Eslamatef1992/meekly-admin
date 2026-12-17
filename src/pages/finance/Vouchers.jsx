@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Plus, Search, FileText, RotateCcw } from 'lucide-react';
+import { Plus, Search, FileText, RotateCcw, Building } from 'lucide-react';
 import { api } from '../../lib/api';
 import { fmtMoney, fmtDate } from '../../lib/format';
-import { useAuthStore } from '../../lib/auth';
 import Pagination from '../../components/Pagination';
 import ExportToolbar from '../../components/ExportToolbar';
 
@@ -19,13 +18,27 @@ const VOUCHER_TYPES = ['receipt', 'payment', 'journal', 'contra', 'sales', 'purc
 
 export default function Vouchers() {
   const { t, i18n } = useTranslation();
-  const branches = useAuthStore(s => s.branches);
 
   const [filters, setFilters] = useState({
     q: '', type: '', status: '',
-    branch_id: '', fiscal_period_id: '',
+    company_id: '', branch_id: '', fiscal_period_id: '',
     from: '', to: '',
   });
+
+  // Companies + branches (cascading)
+  const { data: companies } = useQuery({
+    queryKey: ['companies'],
+    queryFn: () => api.get('/api/lookups/companies').then(r => r.data).catch(() => []),
+  });
+  const { data: branches } = useQuery({
+    queryKey: ['branches', filters.company_id],
+    queryFn: () => api.get('/api/lookups/branches', {
+      params: filters.company_id ? { company_id: filters.company_id } : {},
+    }).then(r => r.data).catch(() => []),
+  });
+
+  // Reset branch when company changes (branch must belong to selected company)
+  useEffect(() => { setFilters(f => ({ ...f, branch_id: '' })); }, [filters.company_id]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
@@ -61,7 +74,7 @@ export default function Vouchers() {
   const isAr = i18n.language === 'ar';
   const label = (k) => t(`finance.voucher.${k}`) || k;
 
-  const clearFilters = () => setFilters({ q: '', type: '', status: '', branch_id: '', fiscal_period_id: '', from: '', to: '' });
+  const clearFilters = () => setFilters({ q: '', type: '', status: '', company_id: '', branch_id: '', fiscal_period_id: '', from: '', to: '' });
   const hasAnyFilter = Object.values(filters).some(v => v);
 
   const exportColumns = [
@@ -106,8 +119,8 @@ export default function Vouchers() {
 
       {/* Filters */}
       <div className="card">
-        <div className="card-body grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div className="md:col-span-2">
+        <div className="card-body grid grid-cols-1 md:grid-cols-5 gap-3">
+          <div className="md:col-span-3">
             <label className="label">{t('common.search')}</label>
             <div className="relative">
               <Search className="absolute top-2.5 start-3 text-gray-400" size={16}/>
@@ -145,10 +158,30 @@ export default function Vouchers() {
             <input type="date" className="input" value={filters.to} onChange={e => setFilters(f => ({ ...f, to: e.target.value }))} />
           </div>
           <div>
+            <label className="label flex items-center gap-1.5">
+              <Building size={12} className="text-brand-700" />
+              {isAr ? 'الشركة' : 'Company'}
+            </label>
+            <select className="input" value={filters.company_id} onChange={e => setFilters(f => ({ ...f, company_id: e.target.value }))}>
+              <option value="">{isAr ? 'كل الشركات' : 'All companies'}</option>
+              {(companies || []).map(c => (
+                <option key={c.id} value={c.id}>{isAr && c.name_ar ? c.name_ar : c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="label">{t('common.branch')}</label>
-            <select className="input" value={filters.branch_id} onChange={e => setFilters(f => ({ ...f, branch_id: e.target.value }))}>
+            <select
+              className="input"
+              value={filters.branch_id}
+              onChange={e => setFilters(f => ({ ...f, branch_id: e.target.value }))}
+              disabled={!!filters.company_id && !(branches || []).length}
+              title={filters.company_id && !(branches || []).length ? (isAr ? 'لا توجد فروع لهذه الشركة' : 'No branches for this company') : ''}
+            >
               <option value="">{t('common.all_branches')}</option>
-              {(branches || []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              {(branches || []).map(b => (
+                <option key={b.id} value={b.id}>{isAr && b.name_ar ? b.name_ar : b.name}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -160,7 +193,7 @@ export default function Vouchers() {
           </div>
 
           {hasAnyFilter && (
-            <div className="md:col-span-4">
+            <div className="md:col-span-5">
               <button className="btn-ghost text-sm" onClick={clearFilters}>
                 <RotateCcw size={12}/> {t('common.clear_filters')}
               </button>
