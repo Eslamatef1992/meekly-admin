@@ -12,9 +12,9 @@ export default function IncomeStatement() {
   const yStart = new Date().getFullYear() + '-01-01';
   const [from, setFrom] = useState(yStart);
   const [to, setTo] = useState(today);
-  const currentBranchId = useAuthStore(s => s.currentBranchId);
   const branches = useAuthStore(s => s.branches);
-  const [branchId, setBranchId] = useState(currentBranchId);
+  // Default to All (null) per dev PDF section 7 #1
+  const [branchId, setBranchId] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['pnl', from, to, branchId],

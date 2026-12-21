@@ -29,6 +29,7 @@ import Users from './pages/admin/Users';
 import Roles from './pages/admin/Roles';
 import Profile from './pages/admin/Profile';
 import Items from './pages/inventory/Items';
+import ItemCard from './pages/inventory/ItemCard';
 import Stock from './pages/inventory/Stock';
 import StockMovements from './pages/inventory/StockMovements';
 import StockTransfer from './pages/inventory/StockTransfer';
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="pos/shifts/:id/close"  element={<ShiftClose />} />
         <Route path="pos/registers"         element={<Registers />} />
         <Route path="inventory/items"       element={<Items />} />
+        <Route path="inventory/items/:id/card" element={<ItemCard />} />
         <Route path="inventory/stock"       element={<Stock />} />
         <Route path="inventory/movements"   element={<StockMovements />} />
         <Route path="inventory/transfer"    element={<StockTransfer />} />

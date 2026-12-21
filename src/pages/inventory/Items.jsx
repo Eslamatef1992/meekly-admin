@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, X, Power, Search, Package, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, X, Power, Search, Package, AlertTriangle, BookOpen } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { fmtMoney } from '../../lib/format';
 
@@ -183,6 +184,7 @@ export default function Items() {
                 </td>
                 <td className="text-end">
                   <div className="inline-flex gap-1">
+                    <Link to={`/inventory/items/${it.id}/card`} className="p-1 text-gray-500 hover:text-brand-600" title="Item card"><BookOpen size={14}/></Link>
                     <button className="p-1 text-gray-500 hover:text-brand-600" onClick={() => setModal({ open: true, initial: { ...it } })}><Pencil size={14}/></button>
                     <button className="p-1 text-gray-500 hover:text-red-600" onClick={() => toggleMut.mutate(it)} title="Toggle active"><Power size={14}/></button>
                   </div>

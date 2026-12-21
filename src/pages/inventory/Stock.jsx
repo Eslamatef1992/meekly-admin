@@ -1,25 +1,41 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Search, AlertTriangle, ArrowRightLeft, Plus, Calculator } from 'lucide-react';
 import { api } from '../../lib/api';
 import { fmtMoney } from '../../lib/format';
+import Pagination from '../../components/Pagination';
 
 export default function Stock() {
   const [warehouseFilter, setWarehouseFilter] = useState('');
   const [q, setQ] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+
+  // Reset to page 1 whenever a filter changes
+  useEffect(() => { setPage(1); }, [warehouseFilter, q, lowOnly, pageSize]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['stock-balances', warehouseFilter, lowOnly, q],
-    queryFn: () => api.get('/api/inventory/stock/balances', { params: { warehouse_id: warehouseFilter, low_stock: lowOnly ? 1 : 0, q } }).then(r => r.data),
+    queryKey: ['stock-balances', warehouseFilter, lowOnly, q, page, pageSize],
+    queryFn: () => api.get('/api/inventory/stock/balances', {
+      params: {
+        warehouse_id: warehouseFilter,
+        low_stock: lowOnly ? 1 : 0,
+        q, page, page_size: pageSize,
+      },
+    }).then(r => r.data),
+    keepPreviousData: true,
   });
   const { data: warehouses } = useQuery({
     queryKey: ['warehouses'],
     queryFn: () => api.get('/api/inventory/stock/warehouses').then(r => r.data),
   });
 
-  const totalValue = (data || []).reduce((s, r) => s + Number(r.quantity) * Number(r.avg_cost), 0);
+  // New response shape: { data, total, page, page_size } (fallback to array for backwards-compat)
+  const rows  = Array.isArray(data) ? data : (data?.data || []);
+  const total = Array.isArray(data) ? data.length : Number(data?.total || 0);
+  const totalValue = rows.reduce((s, r) => s + Number(r.quantity) * Number(r.avg_cost), 0);
 
   return (
     <div className="space-y-4">
@@ -37,7 +53,7 @@ export default function Stock() {
           <div className="kpi-icon bg-white/70 text-brand-700"><Calculator size={20}/></div>
           <div>
             <div className="text-xs text-gray-600">Items in stock</div>
-            <div className="text-2xl font-bold">{(data || []).length}</div>
+            <div className="text-2xl font-bold">{total.toLocaleString()}</div>
           </div>
         </div>
         <div className="kpi bg-surface-mint">
@@ -80,7 +96,7 @@ export default function Stock() {
           <thead><tr><th>Warehouse</th><th>SKU</th><th>Item</th><th className="text-end">On Hand</th><th className="text-end">Reorder At</th><th className="text-end">Avg Cost</th><th className="text-end">Value</th><th></th></tr></thead>
           <tbody>
             {isLoading && <tr><td colSpan={8} className="text-center py-6">Loading...</td></tr>}
-            {(data || []).map(s => {
+            {rows.map(s => {
               const low = Number(s.quantity) <= Number(s.Item?.reorder_level || 0) && Number(s.Item?.reorder_level) > 0;
               return (
                 <tr key={s.id} className="hover:bg-gray-50">
@@ -100,9 +116,10 @@ export default function Stock() {
                 </tr>
               );
             })}
-            {!isLoading && !data?.length && <tr><td colSpan={8} className="text-center py-8 text-gray-500">No stock yet — record a stock movement to start.</td></tr>}
+            {!isLoading && !rows.length && <tr><td colSpan={8} className="text-center py-8 text-gray-500">No stock yet — record a stock movement to start.</td></tr>}
           </tbody>
         </table>
+        <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} sizes={[25, 50, 100, 200]} />
       </div>
     </div>
   );

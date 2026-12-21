@@ -24,7 +24,11 @@ function WarehouseFormModal({ open, onClose, initial, onSubmit, branches }) {
               {(branches || []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
-          <div className="col-span-2"><label className="label">Address</label><input className="input" value={form.address || ''} onChange={e => set('address', e.target.value)} /></div>
+          <div><label className="label">GL Account</label>
+            <input className="input font-mono" value={form.gl_account || ''} onChange={e => set('gl_account', e.target.value)} placeholder="1107011" />
+            <div className="text-[10px] text-gray-500 mt-1">The chart-of-accounts code this warehouse posts to.</div>
+          </div>
+          <div><label className="label">Address</label><input className="input" value={form.address || ''} onChange={e => set('address', e.target.value)} /></div>
         </div>
         <div className="card-header !justify-end gap-2 border-t border-gray-100">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
@@ -57,19 +61,20 @@ export default function Warehouses() {
       </div>
       <div className="card">
         <table className="table">
-          <thead><tr><th>Code</th><th>Name</th><th>Branch</th><th>Address</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Code</th><th>Name</th><th>Branch</th><th>GL Account</th><th>Address</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {(data || []).map(w => (
               <tr key={w.id} className="hover:bg-gray-50">
                 <td className="font-mono text-xs">{w.code}</td>
                 <td><div className="font-medium">{w.name}</div><div className="text-xs text-gray-500" dir="rtl">{w.name_ar}</div></td>
                 <td className="text-sm">{(branches || []).find(b => b.id === w.branch_id)?.name || '—'}</td>
+                <td className="font-mono text-xs">{w.gl_account || <span className="text-gray-400">—</span>}</td>
                 <td className="text-xs text-gray-500">{w.address}</td>
                 <td>{w.is_active ? <span className="badge-green">active</span> : <span className="badge-gray">inactive</span>}</td>
                 <td className="text-end"><button className="p-1 text-gray-500 hover:text-brand-600" onClick={() => setModal({ open: true, initial: { ...w } })}><Pencil size={14}/></button></td>
               </tr>
             ))}
-            {!data?.length && <tr><td colSpan={6} className="text-center py-6 text-gray-500">No warehouses yet</td></tr>}
+            {!data?.length && <tr><td colSpan={7} className="text-center py-6 text-gray-500">No warehouses yet</td></tr>}
           </tbody>
         </table>
       </div>

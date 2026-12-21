@@ -33,9 +33,9 @@ export default function BalanceSheet() {
   const { t, i18n } = useTranslation();
   const today = new Date().toISOString().slice(0, 10);
   const [asOf, setAsOf] = useState(today);
-  const currentBranchId = useAuthStore(s => s.currentBranchId);
   const branches = useAuthStore(s => s.branches);
-  const [branchId, setBranchId] = useState(currentBranchId);
+  // Default to All per dev PDF section 7 #1
+  const [branchId, setBranchId] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['bs', asOf, branchId],
