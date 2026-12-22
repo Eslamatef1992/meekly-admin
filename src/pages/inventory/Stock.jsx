@@ -68,7 +68,7 @@ export default function Stock() {
           <div>
             <div className="text-xs text-gray-600">Low-stock alerts</div>
             <div className="text-2xl font-bold">
-              {(data || []).filter(r => Number(r.quantity) <= Number(r.Item?.reorder_level || 0) && Number(r.Item?.reorder_level) > 0).length}
+              {rows.filter(r => Number(r.quantity) <= Number(r.Item?.reorder_level || 0) && Number(r.Item?.reorder_level) > 0).length}
             </div>
           </div>
         </div>
