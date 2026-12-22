@@ -39,11 +39,21 @@ html[dir="rtl"] body { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
   .badge-violet  { @apply badge bg-violet-100 text-violet-700; }
 
   /* Tables — keep tabular but with softer chrome */
-  .table         { @apply w-full text-sm; }
-  .table th      { @apply text-start px-4 py-3 font-medium text-gray-500 bg-transparent border-b border-gray-100 text-xs uppercase tracking-wider; }
+  .table         { @apply w-full text-sm border-separate border-spacing-0; }
+  .table th      { @apply text-start px-4 py-3 font-medium text-gray-500 border-b border-gray-100 text-xs uppercase tracking-wider bg-gray-50; }
   .table td      { @apply px-4 py-3 border-b border-gray-50; }
   .table tbody tr:hover { @apply bg-gray-50/60; }
   .table tbody tr:last-child td { @apply border-b-0; }
+
+  /* Sticky table headers — header row stays visible when you scroll the page or the overflow-x-auto wrapper.
+     top: 5rem matches the Topbar height (h-20). z-10 keeps it below the Topbar (z-20). */
+  .table thead th {
+    position: sticky;
+    top: 5rem;
+    z-index: 10;
+    background: #f4f4f6;
+    box-shadow: 0 1px 0 0 rgb(229 231 235);  /* visible seam under the header */
+  }
 
   /* Pastel KPI tile */
   .kpi           { @apply rounded-2xl p-5 flex items-start gap-4; }
