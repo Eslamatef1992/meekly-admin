@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Printer, AlertTriangle, Check } from 'lucide-react';
+import { Printer, AlertTriangle, Check, Building } from 'lucide-react';
 import { api } from '../../lib/api';
 import { fmtMoney } from '../../lib/format';
-import { useAuthStore } from '../../lib/auth';
 
 function Section({ title, rows, total, ar }) {
   return (
@@ -33,13 +32,28 @@ export default function BalanceSheet() {
   const { t, i18n } = useTranslation();
   const today = new Date().toISOString().slice(0, 10);
   const [asOf, setAsOf] = useState(today);
-  const branches = useAuthStore(s => s.branches);
-  // Default to All per dev PDF section 7 #1
-  const [branchId, setBranchId] = useState(null);
+  const [companyId, setCompanyId] = useState('');
+  const [branchId, setBranchId] = useState('');
+
+  const { data: companies } = useQuery({
+    queryKey: ['companies'],
+    queryFn: () => api.get('/api/lookups/companies').then(r => r.data).catch(() => []),
+  });
+  const { data: branches } = useQuery({
+    queryKey: ['branches', companyId],
+    queryFn: () => api.get('/api/lookups/branches', { params: companyId ? { company_id: companyId } : {} }).then(r => r.data).catch(() => []),
+  });
+  useEffect(() => { setBranchId(''); }, [companyId]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['bs', asOf, branchId],
-    queryFn: () => api.get('/api/finance/reports/balance-sheet', { params: { as_of: asOf, branch_id: branchId } }).then(r => r.data),
+    queryKey: ['bs', asOf, companyId, branchId],
+    queryFn: () => api.get('/api/finance/reports/balance-sheet', {
+      params: {
+        as_of: asOf,
+        ...(companyId ? { company_id: companyId } : {}),
+        ...(branchId  ? { branch_id:  branchId  } : {}),
+      },
+    }).then(r => r.data),
   });
 
   const ar = i18n.language === 'ar';
@@ -59,8 +73,20 @@ export default function BalanceSheet() {
             <input type="date" className="input" value={asOf} onChange={e => setAsOf(e.target.value)} />
           </div>
           <div>
+            <label className="label flex items-center gap-1.5">
+              <Building size={12} className="text-brand-700" />
+              {ar ? 'الشركة' : 'Company'}
+            </label>
+            <select className="input" value={companyId} onChange={e => setCompanyId(e.target.value)}>
+              <option value="">{ar ? 'كل الشركات' : 'All companies'}</option>
+              {(companies || []).map(c => (
+                <option key={c.id} value={c.id}>{ar && c.name_ar ? c.name_ar : c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="label">{t('common.branch') || 'Branch'}</label>
-            <select className="input" value={branchId || ''} onChange={e => setBranchId(e.target.value ? Number(e.target.value) : null)}>
+            <select className="input" value={branchId} onChange={e => setBranchId(e.target.value)}>
               <option value="">{t('common.all') || 'All'}</option>
               {(branches || []).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>

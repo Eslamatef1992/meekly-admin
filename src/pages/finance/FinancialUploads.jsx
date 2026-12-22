@@ -7,7 +7,7 @@ import {
   AlertTriangle, Loader2, Clock, Undo2, Building, HelpCircle, ChevronDown,
 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { fmtMoney } from '../../lib/format';
+import { fmtMoney, fmtDateTime } from '../../lib/format';
 
 const UPLOAD_TYPES = [
   { value: 'chart_of_accounts', icon: FileText,        labelEn: 'Chart of Accounts', labelAr: 'شجرة الحسابات' },
@@ -456,7 +456,7 @@ export default function FinancialUploads() {
                   <td className="text-end font-mono text-xs">{fmtMoney(j.total_debit)}</td>
                   <td className="text-end font-mono text-xs">{fmtMoney(j.total_credit)}</td>
                   <td className="text-xs">{j.uploader?.full_name || j.uploader?.email || '—'}</td>
-                  <td className="text-xs">{new Date(j.created_at).toLocaleString()}</td>
+                  <td className="text-xs">{fmtDateTime(j.created_at)}</td>
                   <td className="text-end whitespace-nowrap">
                     {['completed', 'failed'].includes(j.status) && (
                       <button

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Plus, X, ArrowDownToLine, ArrowUpFromLine, Settings2 } from 'lucide-react';
+import { Plus, X, ArrowDownToLine, ArrowUpFromLine, Settings2, Search } from 'lucide-react';
 import { api } from '../../lib/api';
 import { fmtMoney, fmtDate } from '../../lib/format';
+import Pagination from '../../components/Pagination';
 
 function MovementForm({ open, onClose, onSubmit, items, warehouses }) {
   const [form, setForm] = useState({
@@ -64,12 +65,17 @@ function MovementForm({ open, onClose, onSubmit, items, warehouses }) {
 export default function StockMovements() {
   const qc = useQueryClient();
   const [modal, setModal] = useState(false);
-  const [filter, setFilter] = useState({ warehouse_id: '', item_id: '', type: '', from: '', to: '' });
+  const [filter, setFilter] = useState({ warehouse_id: '', item_id: '', type: '', from: '', to: '', q: '' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  useEffect(() => { setPage(1); }, [filter, pageSize]);
 
   const { data } = useQuery({
-    queryKey: ['stock-movements', filter],
-    queryFn: () => api.get('/api/inventory/stock/movements', { params: filter }).then(r => r.data),
+    queryKey: ['stock-movements', filter, page, pageSize],
+    queryFn: () => api.get('/api/inventory/stock/movements', { params: { ...filter, page, page_size: pageSize } }).then(r => r.data),
+    keepPreviousData: true,
   });
+  const total = Number(data?.total || 0);
   const { data: items } = useQuery({ queryKey: ['items-lite'], queryFn: () => api.get('/api/inventory/items', { params: { page_size: 500, active: 1 } }).then(r => r.data?.data || r.data) });
   const { data: warehouses } = useQuery({ queryKey: ['warehouses'], queryFn: () => api.get('/api/inventory/stock/warehouses').then(r => r.data) });
 
@@ -88,6 +94,10 @@ export default function StockMovements() {
 
       <div className="card">
         <div className="card-body flex flex-wrap gap-3">
+          <div className="relative flex-1 min-w-[240px] max-w-md">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input className="input pl-9" placeholder="Search SKU, item name or reference..." value={filter.q} onChange={e => setFilter(f => ({ ...f, q: e.target.value }))} />
+          </div>
           <select className="input max-w-[200px]" value={filter.type} onChange={e => setFilter(f => ({ ...f, type: e.target.value }))}>
             <option value="">All types</option>
             <option value="in">In</option><option value="out">Out</option><option value="adjustment">Adjustment</option><option value="transfer">Transfer</option>
@@ -98,6 +108,7 @@ export default function StockMovements() {
           </select>
           <input type="date" className="input max-w-[160px]" value={filter.from} onChange={e => setFilter(f => ({ ...f, from: e.target.value }))} />
           <input type="date" className="input max-w-[160px]" value={filter.to} onChange={e => setFilter(f => ({ ...f, to: e.target.value }))} />
+          {total > 0 && <span className="text-xs text-gray-500 self-center">{total.toLocaleString()} rows</span>}
         </div>
       </div>
 
@@ -130,6 +141,7 @@ export default function StockMovements() {
             {!data?.data?.length && <tr><td colSpan={8} className="text-center py-8 text-gray-500">No movements</td></tr>}
           </tbody>
         </table>
+        <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} sizes={[25, 50, 100, 200]} />
       </div>
 
       <MovementForm open={modal} items={items} warehouses={warehouses} onClose={() => setModal(false)} onSubmit={(p) => saveMut.mutate(p)} />
