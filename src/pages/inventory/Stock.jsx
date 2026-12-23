@@ -32,10 +32,16 @@ export default function Stock() {
     queryFn: () => api.get('/api/inventory/stock/warehouses').then(r => r.data),
   });
 
-  // New response shape: { data, total, page, page_size } (fallback to array for backwards-compat)
+  // New response shape: { data, total, page, page_size, totals } (fallback to array for backwards-compat)
   const rows  = Array.isArray(data) ? data : (data?.data || []);
   const total = Array.isArray(data) ? data.length : Number(data?.total || 0);
-  const totalValue = rows.reduce((s, r) => s + Number(r.quantity) * Number(r.avg_cost), 0);
+
+  // Prefer backend totals (across all filtered rows) — fall back to page sum.
+  const totalValue    = Number(data?.totals?.total_value
+                              ?? rows.reduce((s, r) => s + Number(r.quantity) * Number(r.avg_cost), 0));
+  const lowStockCount = Number(data?.totals?.low_stock_count
+                              ?? rows.filter(r => Number(r.quantity) <= Number(r.Item?.reorder_level || 0)
+                                                && Number(r.Item?.reorder_level) > 0).length);
 
   return (
     <div className="space-y-4">
@@ -68,7 +74,7 @@ export default function Stock() {
           <div>
             <div className="text-xs text-gray-600">Low-stock alerts</div>
             <div className="text-2xl font-bold">
-              {rows.filter(r => Number(r.quantity) <= Number(r.Item?.reorder_level || 0) && Number(r.Item?.reorder_level) > 0).length}
+              {lowStockCount.toLocaleString()}
             </div>
           </div>
         </div>

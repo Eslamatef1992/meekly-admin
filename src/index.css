@@ -45,14 +45,14 @@ html[dir="rtl"] body { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
   .table tbody tr:hover { @apply bg-gray-50/60; }
   .table tbody tr:last-child td { @apply border-b-0; }
 
-  /* Sticky table headers — header row stays visible when you scroll the page or the overflow-x-auto wrapper.
-     top: 5rem matches the Topbar height (h-20). z-10 keeps it below the Topbar (z-20). */
+  /* Sticky table headers — header row stays at the top of the viewport while scrolling.
+     Topbar scrolls off naturally, so the header replaces it — no row is ever hidden mid-page. */
   .table thead th {
     position: sticky;
-    top: 5rem;
+    top: 0;
     z-index: 10;
     background: #f4f4f6;
-    box-shadow: 0 1px 0 0 rgb(229 231 235);  /* visible seam under the header */
+    box-shadow: 0 1px 0 0 rgb(229 231 235);
   }
 
   /* Pastel KPI tile */

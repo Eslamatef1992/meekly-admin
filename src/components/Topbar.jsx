@@ -19,7 +19,7 @@ export default function Topbar({ onMenu }) {
   const firstName = (user?.full_name || '').split(' ')[0] || 'there';
 
   return (
-    <header className="h-20 bg-white border-b border-gray-100 px-6 flex items-center gap-4 sticky top-0 z-20">
+    <header className="h-20 bg-white border-b border-gray-100 px-6 flex items-center gap-4 z-20">
       <button onClick={onMenu} className="p-2 rounded-xl hover:bg-gray-100 lg:hidden"><Menu size={20} /></button>
 
       {/* Welcome */}
